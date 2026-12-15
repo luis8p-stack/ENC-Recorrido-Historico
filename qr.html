@@ -47,12 +47,26 @@
     .cartel-bloque__url { margin: 0; font: .8rem/1.3 ui-monospace, Menlo, Consolas, monospace; color: var(--tinta-suave); word-break: break-all; }
     .cartel-bloque .boton { align-self: start; font-size: 1.05rem; min-height: 40px; padding: .3rem .9rem; }
 
+    .marcadores { max-width: 46rem; margin: 0 auto; padding: 0 var(--margen) 4rem; }
+    .marcadores h2 { font-family: var(--display); font-weight: 700; font-size: 1.8rem; margin: 1rem 0 .3rem; }
+    .panel-nota { color: var(--tinta-suave); font-size: .98rem; }
+    .marcador-hoja { margin-top: 2rem; padding: 10mm 0 6mm; background: #fff; text-align: center; border-top: 1px dashed #c9d2dc; }
+    .marcador-hoja__titulo { margin: 0 0 4mm; font-family: var(--display); font-weight: 600; font-size: 16pt; }
+    .marcador-hoja__qr { display: inline-block; background: #fff; line-height: 0; }
+    .marcador-hoja__qr svg { display: block; }
+    .marcador-hoja__texto { margin: 4mm auto 0; max-width: 150mm; font-family: var(--display); font-weight: 600; font-size: 14pt; line-height: 1.2; }
+    .marcador-hoja__regla { width: 100mm; margin: 6mm auto 0; border: solid #000; border-width: 0 .4mm .4mm; height: 3mm; position: relative; }
+    .marcador-hoja__regla span { position: absolute; top: 4mm; left: 0; right: 0; font: 9pt var(--lectura); }
+    .marcador-hoja__control { margin: 8mm auto 0; max-width: 150mm; font-size: 10pt; color: var(--tinta-suave); }
+    .marcador-hoja__acciones { display: flex; justify-content: center; flex-wrap: wrap; gap: .6rem; margin-top: 1rem; }
     @page { size: A4; margin: 8mm; }
     @media print {
       body { background: #fff; }
       .no-imprimir { display: none !important; }
       .carteles { padding: 0; gap: 4mm; grid-template-columns: repeat(2, 95mm); }
       .cartel-bloque { break-inside: avoid; }
+      .marcadores { padding: 0; max-width: none; }
+      .marcador-hoja { break-before: page; border: 0; margin: 0; padding-top: 6mm; }
     }
   </style>
 </head>
@@ -77,6 +91,7 @@
   </section>
 
   <div class="carteles" id="carteles"></div>
+  <section class="marcadores" id="marcadores"></section>
 
   <script src="vendor/qrcode.js"></script>
   <script type="module" src="js/qr.js"></script>

@@ -86,7 +86,7 @@ async function iniciar() {
     if (mv.canActivateAR) {
       botonAR.disabled = false;
       botonAR.hidden = false;
-      etiqueta.textContent = 'Ver en realidad aumentada';
+      etiqueta.textContent = parada.enSitio?.modelo ? 'Ver la maqueta en realidad aumentada' : 'Ver en realidad aumentada';
       ponerNota('Apunta la cámara al suelo y mueve el teléfono despacio hasta que aparezca la maqueta.');
     } else {
       botonAR.hidden = true;
@@ -188,6 +188,10 @@ async function iniciar() {
 
   app.append(cajetin, lectura);
 
+  if (parada.enSitio?.modelo) {
+    prepararEnSitio(parada, { accion: cajetin.querySelector('.cajetin__accion'), nota, lectura, visor });
+  }
+
   // ----- Selección de puntos de interés -----
   const detalle = visor.querySelector('.visor__detalle');
   function seleccionar(i) {
@@ -205,6 +209,56 @@ async function iniciar() {
     const activo = botonesPunto.findIndex((b) => b.getAttribute('aria-pressed') === 'true');
     if (activo >= 0) seleccionar(activo);
     else detalle.hidden = true;
+  });
+}
+
+// Modo a escala real: solo se ofrece si el navegador tiene WebXR con realidad aumentada.
+async function prepararEnSitio(parada, { accion, nota, lectura, visor }) {
+  let soporta = false;
+  try {
+    soporta = Boolean(navigator.xr && await navigator.xr.isSessionSupported('immersive-ar'));
+  } catch { /* sin WebXR */ }
+
+  if (!soporta) {
+    let motivo;
+    if (!esTactil()) motivo = 'Ábrelo en un teléfono Android, en el lugar, para usarlo.';
+    else if (esIOS()) motivo = 'En iPhone todavía no está disponible, porque Safari no lo permite. La maqueta sí funciona.';
+    else if (esNavegadorDentroDeApp()) motivo = 'Ábrelo en Chrome para usarlo (menú ⋯ › Abrir en el navegador).';
+    else motivo = 'Este teléfono no tiene el seguimiento de realidad aumentada que necesita este modo.';
+    const aviso = el('section', { class: 'en-sitio-aviso' },
+      el('h2', { text: 'A escala real, en su lugar' }),
+      el('p', { text: `${parada.enSitio.indicacion ? parada.enSitio.indicacion + ' ' : ''}Aquí puedes ver el edificio a su tamaño real, justo donde estaba, y recorrerlo. ${motivo}` })
+    );
+    lectura.insertBefore(aviso, lectura.querySelector('.siguiente'));
+    return;
+  }
+
+  const boton = el('button', { class: 'boton boton--contorno-claro', type: 'button', disabled: true }, 'Preparando escala real…');
+  accion.insertBefore(boton, nota);
+  let modulo;
+  try {
+    modulo = await import('./sitio.js'); // three.js se descarga solo aquí
+  } catch (e) {
+    console.error(e);
+    boton.remove();
+    return;
+  }
+  boton.disabled = false;
+  boton.textContent = 'Recorrer a escala real';
+  boton.addEventListener('click', async () => {
+    visor.hidden = true; // pausa la maqueta mientras dura la sesión
+    try {
+      await modulo.iniciarEnSitio({
+        parada,
+        conAjuste: new URLSearchParams(location.search).has('ajuste'),
+        alSalir: () => { visor.hidden = false; },
+      });
+    } catch (e) {
+      console.error(e);
+      visor.hidden = false;
+      nota.hidden = false;
+      nota.textContent = 'No se pudo iniciar el modo a escala real. Revisa que Chrome tenga permiso para usar la cámara.';
+    }
   });
 }
 

@@ -11,10 +11,13 @@ index.html            Inicio: presentación y la ruta con todas las paradas
 parada.html           Una parada (se abre con ?id=...): maqueta 3D, botón de RA, historia
 qr.html               Genera los carteles con QR para imprimir
 data/paradas.json     TODO el contenido del recorrido (lo único que editas normalmente)
-modelos/              Modelos 3D (.glb). Ahora hay dos maquetas provisionales
+modelos/              Modelos 3D (.glb): dos maquetas provisionales y una versión a escala real
 css/estilos.css       Estilos
 js/                   Lógica (datos.js, inicio.js, parada.js, qr.js)
-vendor/               model-viewer 4.4 de Google y el generador de QR (incluidos, sin CDN)
+                      Modo a escala real: sitio.js, registro.js (cálculo con el QR),
+                      camara-xr.js y lector-qr.js (lectura de la cámara y detección del QR)
+herramientas/         Script de Blender para crear el plano "marcador"
+vendor/               model-viewer 4.4, three.js, jsQR (estos dos solo para la escala real) y el generador de QR
 fuentes/, iconos/     Tipografías e íconos de la app
 manifest.webmanifest  Permite "Agregar a pantalla de inicio"
 ```
@@ -100,6 +103,87 @@ Los dos lugares que vienen de ejemplo (el kiosco y la "Próxima parada") son de 
 5. Ponlo en `modelos/` y cambia el campo `modelo` de la parada.
 6. Para colocar los `puntos`, abre https://modelviewer.dev/editor/, carga tu .glb, agrega *hotspots* tocando el modelo y copia los valores `data-position` y `data-normal`.
 
+## Modo a escala real: el modelo donde tú lo decides
+
+Además de la maqueta, una parada puede tener un modo **a escala real**: el edificio aparece a su tamaño verdadero, en el lugar exacto que tú definiste en el modelo 3D, y la gente puede caminar alrededor. Hay un deslizador **Hoy ↔ Antes** (transparencia) y una cuadrícula en el suelo.
+
+Para que lo virtual coincida con lo físico, en el GLB pones una **referencia** que también existe en la realidad. Hay dos tipos:
+
+- **Marcador QR (recomendado).** Un plano llamado `marcador` con la imagen del QR, en el lugar donde estará el QR impreso. Es el mismo código que la gente escanea para abrir la parada: un solo cartel sirve para las dos cosas.
+- **Soporte (respaldo).** Una cámara llamada `soporte` donde la persona apoya el teléfono. Se usa solo si el teléfono no permite leer la cámara dentro de la realidad aumentada.
+
+### Cómo funciona el marcador
+
+1. La persona toca **Recorrer a escala real** y apunta al QR desde 50 cm a 1 m. La app lo encuentra y marca sus cuatro esquinas.
+2. Se mueve despacio hacia los lados durante 2 o 3 segundos (la barra muestra el avance). Ver el código desde varios ángulos hace la alineación mucho más precisa.
+3. El edificio aparece en su lugar. Ya puede alejarse y caminar; si algo se desplaza, vuelve al código y toca **Volver a alinear**.
+
+Por dentro, la app lee la imagen de la cámara con WebXR, encuentra las esquinas del QR en cada cuadro y calcula la posición y el giro del modelo para que el QR virtual caiga sobre el real. **La escala sale sola**: el modelo está en metros, ARCore mide en metros y el tamaño del QR impreso es el mismo que el del plano. La proyección de cada teléfono (campo de visión, resolución, centro óptico) la entrega WebXR en cada cuadro, así que no hay que hacer nada por modelo de celular. La vertical la da la gravedad, así que el edificio nunca queda inclinado por un error de lectura.
+
+### Paso a paso para el diseñador
+
+1. **Modela a escala real en metros** en Blender, con el suelo a la altura 0.
+2. **En qr.html descarga el "PNG para Blender"** del marcador de esa parada (sección *Marcadores para escala real*; aparece cuando la parada ya tiene `enSitio`). Si es la primera vez, usa el PNG de cualquier parada: la imagen solo sirve para ver la orientación.
+3. **Crea el plano** con `herramientas/blender_crear_marcador.py` (pestaña *Scripting* › abrir › cambia `IMAGEN` › ejecutar). Crea un plano `marcador` de 18 cm con el QR, inclinado como atril.
+4. **Colócalo** donde estará el QR real: posición, altura, inclinación y hacia dónde mira. Fíjate en el borde superior del código (el lado con dos cuadros grandes): en la realidad debe quedar igual. Puedes escalarlo, pero mantenlo cuadrado.
+5. **Exporta** como glTF Binary (.glb) con +Y arriba.
+6. En `paradas.json`:
+
+```json
+"enSitio": {
+  "modelo": "modelos/mi-edificio-sitio.glb",
+  "metodo": "marcador",
+  "indicacion": "El código está en el atril frente a la fachada.",
+  "marcador": { "nodo": "marcador" },
+  "ajuste": { "x": 0, "y": 0, "z": 0, "rumbo": 0 }
+}
+```
+
+7. **Publica y abre qr.html**: en *Marcadores para escala real* sale una hoja por parada con el QR **del tamaño exacto que tiene en el GLB**. Imprime al 100 % (sin "ajustar a la página") y comprueba con una regla el cuadro del código y la línea de 10 cm. Si mide 25 cm o más, usa A3 o el SVG en una imprenta (ya viene a tamaño real).
+8. **Monta el QR** en el lugar exacto. Lo que no coincida lo corriges con el ajuste fino (abajo).
+
+El modelo de ejemplo `edificio-sitio.glb` tiene su marcador de 18 cm en un atril inclinado 35°, a 1 m de altura y 12 m frente a la fachada. Para probarlo en casa: imprime la hoja del marcador y apóyala sobre una mesa inclinada unos 35° (contra un libro o una caja), con el borde superior del código lejos de ti, y escanéala desde la parada. El edificio aparecerá 12 m más allá. El ejemplo espera el código a 1 m del suelo: sobre una mesa más baja, el edificio quedará unos centímetros hundido.
+
+### Cómo colocar el QR físico para que sea preciso
+
+Probé la alineación con cámaras simuladas y con el detector real sobre imágenes renderizadas. Con unos 15 cuadros desde distintos ángulos y 2 px de error de lectura, este es el error en la puerta del edificio, a 12 m del código:
+
+| Cómo está el QR | Error típico | En el peor 10 % |
+|---|---|---|
+| Atril inclinado 30–45° | ~2 cm | ~4 cm |
+| Acostado (horizontal) | ~2 cm | ~3 cm |
+| En una pared (vertical), 18 cm | ~8 cm | ~19 cm |
+| En una pared, 30 cm | ~4–5 cm | ~10 cm |
+| Una sola lectura, sin moverse | ~20 cm | ~50 cm |
+
+Conclusiones:
+- **Mejor en atril inclinado o acostado que en una pared.** El giro se deduce muy bien de los bordes del código, y en una pared depende de su inclinación aparente, que es lo más difícil de medir.
+- **Más grande, mejor.** 18 cm (A4) funciona; 25–30 cm (A3) es más robusto y se lee desde más lejos.
+- **Mate y bien iluminado.** Un enmicado brillante refleja el sol y la lectura falla. Usa vinil mate.
+- **Firme.** Si alguien mueve el atril, el edificio se mueve con él.
+
+### Respaldo: soporte para el teléfono
+
+Si el GLB también tiene una cámara llamada `soporte` (en Blender: *Add › Camera*, donde queda el lente del teléfono apoyado y mirando hacia donde mira), la app la usa cuando el teléfono no permite leer la cámara. La persona deja el teléfono en un soporte fijo y toca **Sincronizar**. El soporte debe ser un **atril inclinado**, no una marca sobre la mesa: acostado, la cámara no ve nada y pierde el seguimiento. Para usar solo el soporte, pon `"metodo": "soporte"`.
+
+### Ajuste fino en el lugar
+
+1. Abre la parada agregando `&ajuste=1` a la dirección (ej. `parada.html?id=lugar-historico&ajuste=1`).
+2. Alinea con el código. En este modo **se ve el QR virtual semitransparente**: debe quedar justo encima del impreso.
+3. Abre **Ajuste fino**: mueve el edificio (izquierda/derecha, acercar/alejar, subir/bajar) y gíralo hasta que coincida con lo que queda hoy. El giro pivota sobre el código.
+4. Toca **Copiar valores** y pégalos en `"ajuste"` de esa parada en `paradas.json`.
+
+### Qué teléfonos lo soportan
+
+- **Android con Chrome** y "Servicios de Google Play para RA": sí. Leer la cámara dentro de la realidad aumentada es una función estándar de Chrome para Android. El reconocimiento de imágenes nativo de WebXR, en cambio, sigue siendo experimental, y por eso la app detecta el QR por su cuenta.
+- **iPhone**: no. Safari no tiene WebXR, así que en iPhone la parada lo explica y la maqueta sigue funcionando. El código usa el estándar, así que funcionará el día que Apple lo habilite. Antes de eso, las alternativas son servicios como Variant Launch (de pago para uso público) o el motor de 8th Wall (gratis, pero hay que reescribir el seguimiento).
+
+### Qué más tener en cuenta
+
+- Al caminar, el seguimiento de ARCore **deriva** un poco (más o menos 1–2 % de lo caminado). La app usa anclas de ARCore para corregirlo, pero en recorridos largos conviene volver a alinear.
+- El modelo se dibuja encima de todo, también de personas y autos que pasan delante. Para eso está el deslizador Hoy ↔ Antes.
+- Si el QR impreso no mide lo mismo que el plano, la app avisa que "no coincide" y dice cuánto debe medir.
+
 ## Ideas para siguientes versiones
 
 - Modo sin conexión (service worker) para zonas con mala señal.
@@ -110,5 +194,7 @@ Los dos lugares que vienen de ejemplo (el kiosco y la "Próxima parada") son de 
 ## Licencias
 
 - `<model-viewer>` de Google: Apache 2.0 (`vendor/model-viewer-LICENSE.txt`).
+- three.js: MIT (`vendor/three-LICENSE.txt`).
+- jsQR: Apache 2.0 (`vendor/jsQR-LICENSE.txt`).
 - qrcode-generator de Kazuhiko Arase: MIT (aviso en el encabezado de `vendor/qrcode.js`).
 - Barlow Condensed y Source Serif 4: SIL Open Font License.

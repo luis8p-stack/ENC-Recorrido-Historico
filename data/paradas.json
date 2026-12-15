@@ -19,6 +19,23 @@
       "modeloIos": "",
       "modeloProvisional": true,
       "escalaAR": "auto",
+      "enSitio": {
+        "modelo": "modelos/edificio-sitio.glb",
+        "metodo": "marcador",
+        "indicacion": "El código está en el atril frente a la fachada.",
+        "marcador": {
+          "nodo": "marcador"
+        },
+        "soporte": {
+          "nodo": "soporte"
+        },
+        "ajuste": {
+          "x": 0,
+          "y": 0,
+          "z": 0,
+          "rumbo": 0
+        }
+      },
       "ubicacion": {
         "lat": null,
         "lng": null,
@@ -83,7 +100,11 @@
       "estado": "proximamente",
       "historia": [],
       "modelo": "",
-      "ubicacion": { "lat": null, "lng": null, "referencia": "" },
+      "ubicacion": {
+        "lat": null,
+        "lng": null,
+        "referencia": ""
+      },
       "puntos": []
     }
   ]
