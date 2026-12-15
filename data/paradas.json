@@ -3,11 +3,15 @@
     "nombre": "La ciudad que fue",
     "ciudad": "Nombre de tu ciudad",
     "descripcion": "Un recorrido a pie por los lugares que cambiaron con el tiempo. En cada parada hay un código QR: escanéalo y mira cómo era ese sitio, ahí mismo, en realidad aumentada.",
-    "bloquearParadas": false
+    "bloquearParadas": false,
+    "marcador": {
+      "tamano": 0.15
+    }
   },
   "paradas": [
     {
       "id": "lugar-historico",
+      "token": "W431351DAFJRGSEFS",
       "titulo": "Nombre del lugar histórico",
       "anio": "18XX",
       "resumen": "Una frase que diga qué era este lugar y por qué importa.",
@@ -66,6 +70,7 @@
     },
     {
       "id": "kiosco-de-la-plaza",
+      "token": "ZLP5VCC3XXXEMWQHJ",
       "titulo": "Kiosco de la plaza (ejemplo)",
       "anio": "1910",
       "resumen": "Parada de ejemplo para ver cómo funciona un recorrido con varios puntos.",

@@ -2,14 +2,15 @@
 # código impreso. Uso: Blender › pestaña Scripting › Abrir este archivo › cambiar IMAGEN y TAMANO
 # › Ejecutar (▶). Después mueve y gira el plano a su lugar real.
 #
-# IMAGEN: el PNG que descargas en qr.html con "Descargar PNG para Blender" (QR sin margen blanco).
-# TAMANO: lado del cuadro del QR en metros (tamaño inicial; qr.html imprime el que quede en el GLB).
+# IMAGEN: el PNG que descargas en qr.html con "Descargar PNG para Blender" (el QR del token del
+#         sitio, sin margen blanco). Sirve para ver en Blender hacia dónde queda el borde superior.
+# TAMANO: lado del cuadro del QR en metros: el estándar del recorrido es 15 cm.
 
 import bpy
 from math import radians
 
 IMAGEN = r"C:\Users\TU_USUARIO\Downloads\marcador-lugar-historico.png"
-TAMANO = 0.18          # metros (18 cm)
+TAMANO = 0.15          # metros (15 cm, el estándar)
 INCLINACION = 35       # grados: 0 = acostado, 90 = vertical (en una pared)
 NOMBRE = "marcador"
 
@@ -33,8 +34,8 @@ mat.node_tree.links.new(tex.outputs["Color"], bsdf.inputs["Base Color"])
 bsdf.inputs["Roughness"].default_value = 1.0
 plano.data.materials.append(mat)
 
-# Puedes moverlo, girarlo y escalarlo, pero mantenlo cuadrado: qr.html lee el tamaño final del GLB
-# e imprime el código exactamente de ese tamaño.
+# Muévelo y gíralo hasta el lugar exacto del QR real. La app toma del plano solo su posición y su
+# orientación; el tamaño siempre es el estándar (15 cm), aunque el plano quede de otro tamaño.
 # Al exportar (File › Export › glTF 2.0): formato glTF Binary (.glb), +Y Up activado,
 # y en Include › Data marca Cameras si también usas la cámara "soporte".
 print(f'Marcador "{NOMBRE}" creado: {TAMANO * 100:.1f} cm, inclinado {INCLINACION}°')

@@ -189,7 +189,7 @@ async function iniciar() {
   app.append(cajetin, lectura);
 
   if (parada.enSitio?.modelo) {
-    prepararEnSitio(parada, { accion: cajetin.querySelector('.cajetin__accion'), nota, lectura, visor });
+    prepararEnSitio(parada, { accion: cajetin.querySelector('.cajetin__accion'), nota, lectura, visor, tour, paradas });
   }
 
   // ----- Selección de puntos de interés -----
@@ -213,7 +213,7 @@ async function iniciar() {
 }
 
 // Modo a escala real: solo se ofrece si el navegador tiene WebXR con realidad aumentada.
-async function prepararEnSitio(parada, { accion, nota, lectura, visor }) {
+async function prepararEnSitio(parada, { accion, nota, lectura, visor, tour, paradas }) {
   let soporta = false;
   try {
     soporta = Boolean(navigator.xr && await navigator.xr.isSessionSupported('immersive-ar'));
@@ -251,6 +251,8 @@ async function prepararEnSitio(parada, { accion, nota, lectura, visor }) {
       await modulo.iniciarEnSitio({
         parada,
         conAjuste: new URLSearchParams(location.search).has('ajuste'),
+        tamanoMarcador: tour.marcador?.tamano || 0.15,
+        tokens: new Map(paradas.filter((p) => p.token).map((p) => [p.token.trim().toUpperCase(), p.titulo])),
         alSalir: () => { visor.hidden = false; },
       });
     } catch (e) {

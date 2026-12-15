@@ -49,11 +49,16 @@ function qrSvg(texto) {
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${lado} ${lado}" shape-rendering="crispEdges" role="img" aria-label="Código QR"><rect width="${lado}" height="${lado}" fill="#fff"/><path d="${d}" fill="#0f2647"/></svg>`;
 }
 
-// Marcador para escala real: el cuadro del QR (sin margen) mide exactamente lo mismo que el plano
-// "marcador" del GLB. Corrección M: módulos más grandes, más fáciles de leer de lejos.
-function qrMarcador(texto) {
-  const qr = window.qrcode(0, 'M');
-  qr.addData(texto);
+// Marcador de alineación: un QR que solo dice el token de la parada. El cuadro negro del código
+// (sin el margen blanco) mide exactamente el tamaño estándar del recorrido (15 cm por defecto).
+const ALFANUMERICO = /^[0-9A-Z $%*+\-./:]+$/;
+
+function qrMarcador(token) {
+  // Corrección Q: aguanta desgaste y, sobre todo, el QR sale con patrón de alineación, que hace
+  // que sus esquinas se ubiquen con más precisión (probado: 0.65 px contra 1.2 px sin él).
+  const qr = window.qrcode(0, 'Q');
+  // Modo alfanumérico: con letras mayúsculas y números el código sale más chico (módulos más grandes).
+  qr.addData(token, ALFANUMERICO.test(token) ? 'Alphanumeric' : 'Byte');
   qr.make();
   return qr;
 }
@@ -77,56 +82,65 @@ function pngMarcador(qr, lado = 1024) {
   return new Promise((ok) => lienzo.toBlob(ok, 'image/png'));
 }
 
-const tamanosMarcador = new Map(); // id → metros (leído del GLB)
-let moduloSitio = null;
-
-async function tamanoMarcador(parada) {
-  if (tamanosMarcador.has(parada.id)) return tamanosMarcador.get(parada.id);
-  moduloSitio ??= await import('./sitio.js');
-  let tam = null;
-  try {
-    const sitio = await moduloSitio.cargarModeloSitio(parada.enSitio);
-    tam = sitio.marcador ? sitio.marcador.tamano : null;
-  } catch (e) { console.error(e); }
-  tamanosMarcador.set(parada.id, tam);
-  return tam;
+export function tokenNuevo(largo = 17) {
+  const alfabeto = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';
+  const azar = crypto.getRandomValues(new Uint32Array(largo));
+  return Array.from(azar, (v) => alfabeto[v % alfabeto.length]).join('');
 }
 
-async function dibujarMarcadores(base, activas) {
+function revisarTokens(paradas) {
+  const problemas = [];
+  const vistos = new Map();
+  for (const p of paradas) {
+    if (!p.token) continue;
+    const t = p.token.trim();
+    if (!ALFANUMERICO.test(t)) problemas.push(`El token de «${p.titulo}» tiene minúsculas o símbolos: funciona, pero el QR sale más denso. Usa solo mayúsculas y números.`);
+    if (t.length < 8) problemas.push(`El token de «${p.titulo}» es muy corto (${t.length}); usa al menos 8 caracteres para no confundirlo con otro.`);
+    const clave = t.toUpperCase();
+    if (vistos.has(clave)) problemas.push(`«${p.titulo}» y «${vistos.get(clave)}» tienen el mismo token. Cada sitio necesita uno distinto.`);
+    vistos.set(clave, p.titulo);
+  }
+  return problemas;
+}
+
+function dibujarMarcadores(activas) {
   const seccion = document.getElementById('marcadores');
-  const conSitio = activas.filter((p) => p.enSitio?.modelo && p.enSitio.metodo !== 'soporte');
-  if (!conSitio.length || !base) { seccion.replaceChildren(); return; }
-  seccion.replaceChildren(el('p', { class: 'no-imprimir panel-nota', text: 'Leyendo el tamaño de los marcadores en los modelos…' }));
-  const hojas = [];
-  for (const p of conSitio) {
-    const tam = await tamanoMarcador(p);
-    if (!tam) continue;
+  const conToken = activas.filter((p) => p.token);
+  if (!conToken.length) { seccion.replaceChildren(); return; }
+  const tamanoTour = datos.tour.marcador?.tamano || 0.15;
+  const problemas = revisarTokens(datos.paradas);
+
+  const hojas = conToken.map((p) => {
+    const tam = p.enSitio?.marcador?.tamano || tamanoTour;
     const mm = +(tam * 1000).toFixed(1);
-    const url = `${base}parada.html?id=${encodeURIComponent(p.id)}`;
-    const qr = qrMarcador(url);
+    const token = p.token.trim();
+    const qr = qrMarcador(token);
     const n = qr.getModuleCount();
     const svg = svgMarcador(qr, mm);
-    // Margen blanco de hasta 4 módulos, sin pasar del ancho útil de un A4 (194 mm): si algo se sale
-    // de la hoja, el navegador achica toda la página y el QR ya no mediría lo que debe.
+    // Margen blanco de hasta 4 módulos sin pasar del ancho útil de un A4: si algo se sale de la hoja,
+    // el navegador achica toda la página y el QR ya no mediría lo que debe.
     const margen = Math.max(0, Math.min(4 * mm / n, (192 - mm) / 2));
     const caja = el('div', { class: 'marcador-hoja__qr', style: `padding:${margen.toFixed(1)}mm` });
     caja.innerHTML = svg; // SVG generado aquí
     const numero = activas.indexOf(p) + 1;
-    hojas.push(el('article', { class: 'marcador-hoja' },
+    return el('article', { class: 'marcador-hoja' },
       el('p', { class: 'marcador-hoja__titulo', text: `Marcador de la parada ${numero}: ${p.titulo}` }),
       caja,
-      el('p', { class: 'marcador-hoja__texto', text: 'Escanea este código para abrir la parada. Desde la parada, toca Recorrer a escala real y apunta aquí.' }),
+      el('p', { class: 'marcador-hoja__token', text: token }),
+      el('p', { class: 'marcador-hoja__texto', text: 'Para ver el lugar a escala real, abre la parada, toca Recorrer a escala real y apunta a este código.' }),
       el('div', { class: 'marcador-hoja__regla' }, el('span', { text: 'Esta línea mide 10 cm' })),
-      el('p', { class: 'marcador-hoja__control', text: `Antes de colocarlo, mide: el cuadro negro del código debe medir ${(mm / 10).toFixed(1)} cm de lado. Imprime al 100 % (tamaño real), sin "ajustar a la página".` }),
+      el('p', { class: 'marcador-hoja__control', text: `Antes de colocarlo, mide: el cuadro negro del código debe medir ${(mm / 10).toFixed(1)} × ${(mm / 10).toFixed(1)} cm (el margen blanco va aparte). Imprime al 100 % (tamaño real), sin "ajustar a la página".` }),
       mm > 185 ? el('p', { class: 'mensaje no-imprimir', text: 'Este marcador no cabe en una hoja A4: imprímelo en A3 o descarga el SVG para una imprenta (ya tiene el tamaño real).' }) : null,
       el('div', { class: 'marcador-hoja__acciones no-imprimir' },
         el('button', { class: 'boton', type: 'button', onclick: () => descargar(`marcador-${p.id}.svg`, svg) }, 'Descargar SVG a tamaño real'),
         el('button', { class: 'boton', type: 'button', onclick: async () => descargar(`marcador-${p.id}.png`, await pngMarcador(qr)) }, 'Descargar PNG para Blender'))
-    ));
-  }
+    );
+  });
+
   seccion.replaceChildren(
     el('h2', { class: 'no-imprimir', text: 'Marcadores para escala real' }),
-    el('p', { class: 'no-imprimir panel-nota', text: 'Cada marcador va en el lugar exacto donde está el plano "marcador" de su modelo 3D, con el mismo tamaño y orientación. Se imprime uno por hoja.' }),
+    el('p', { class: 'no-imprimir panel-nota', text: `Cada sitio tiene su token; el QR del marcador solo contiene ese texto, así que no abre ninguna página: sirve para alinear el modelo desde la app. El cuadro del código mide ${(tamanoTour * 100).toFixed(0)} × ${(tamanoTour * 100).toFixed(0)} cm y va en el lugar exacto del plano "marcador" de su modelo 3D. Se imprime uno por hoja.` }),
+    ...problemas.map((t) => el('p', { class: 'mensaje no-imprimir', text: t })),
     ...hojas
   );
 }
@@ -186,7 +200,7 @@ function dibujar() {
       }, 'Descargar QR (SVG)')
     );
   }));
-  dibujarMarcadores(base, activas);
+  dibujarMarcadores(activas);
 }
 
 async function iniciar() {
@@ -200,6 +214,8 @@ async function iniciar() {
   entrada.addEventListener('change', dibujar);
   entrada.addEventListener('input', () => { clearTimeout(entrada._t); entrada._t = setTimeout(dibujar, 400); });
   document.getElementById('imprimir').addEventListener('click', () => window.print());
+  const salida = document.getElementById('token-nuevo');
+  document.getElementById('generar-token').addEventListener('click', () => { salida.value = tokenNuevo(); salida.select(); });
   dibujar();
 }
 

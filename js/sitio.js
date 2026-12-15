@@ -87,8 +87,12 @@ export function marcoDelMarcador(esquinas) {
 // Modelo
 // ---------------------------------------------------------------------------
 
-/** Esquinas del plano "marcador" en coordenadas del modelo, ordenadas según su imagen (UV). */
-export function marcadorDesdeModelo(escena, nombre = 'marcador') {
+/**
+ * Esquinas del plano "marcador" en coordenadas del modelo, ordenadas según su imagen (UV).
+ * Si se da tamanoEstandar (metros), el plano solo aporta posición y orientación: las esquinas se
+ * construyen con ese tamaño, que es el del QR impreso.
+ */
+export function marcadorDesdeModelo(escena, nombre = 'marcador', tamanoEstandar = null) {
   const nodo = escena.getObjectByName(nombre);
   if (!nodo) return null;
   let malla = null;
@@ -119,14 +123,26 @@ export function marcadorDesdeModelo(escena, nombre = 'marcador') {
       .map(([x, z]) => new Vector3(x, 0, z).applyMatrix4(malla.matrixWorld));
   }
   const lados = [0, 1, 2, 3].map((i) => esquinas[i].distanceTo(esquinas[(i + 1) % 4]));
+  const tamanoPlano = lados.reduce((a, b) => a + b) / 4;
+  if (tamanoEstandar) {
+    const [TL, TR, BR, BL] = esquinas;
+    const centro = new Vector3().add(TL).add(TR).add(BR).add(BL).multiplyScalar(0.25);
+    const der = new Vector3().subVectors(TR, TL).add(new Vector3().subVectors(BR, BL)).normalize();
+    const arr = new Vector3().subVectors(TL, BL).add(new Vector3().subVectors(TR, BR));
+    arr.addScaledVector(der, -arr.dot(der)).normalize();
+    const h = tamanoEstandar / 2;
+    const punto = (a, b) => centro.clone().addScaledVector(der, a * h).addScaledVector(arr, b * h);
+    esquinas = [punto(-1, 1), punto(1, 1), punto(1, -1), punto(-1, -1)];
+  }
   return {
     nodo, malla, esquinas,
-    tamano: lados.reduce((a, b) => a + b) / 4,
+    tamano: tamanoEstandar || tamanoPlano,
+    tamanoPlano,
     marco: marcoDelMarcador(esquinas),
   };
 }
 
-export async function cargarModeloSitio(enSitio) {
+export async function cargarModeloSitio(enSitio, { tamanoMarcador = null } = {}) {
   const gltf = await new GLTFLoader().loadAsync(enSitio.modelo);
   const escena = gltf.scene;
   escena.updateMatrixWorld(true);
@@ -145,7 +161,7 @@ export async function cargarModeloSitio(enSitio) {
   }
 
   // Referencia "marcador" (plano con el QR)
-  const marcador = marcadorDesdeModelo(escena, enSitio.marcador?.nodo || 'marcador');
+  const marcador = marcadorDesdeModelo(escena, enSitio.marcador?.nodo || 'marcador', enSitio.marcador?.tamano || tamanoMarcador);
   if (marcador) marcador.nodo.visible = false; // solo se ve en modo ajuste
 
   const materiales = new Set();
@@ -209,7 +225,8 @@ const TEXTOS = {
   buscando: 'Apunta al código QR del cartel, a unos 50 cm o 1 m de distancia.',
   leyendo: 'Leyendo el código. Muévete despacio hacia los lados sin dejar de verlo.',
   acercate: 'Acércate un poco más al código.',
-  otraParada: (t) => `Ese código es de otra parada. Busca el de «${t}».`,
+  otraParada: (otra, esta) => `Ese código es de «${otra}». Busca el de «${esta}».`,
+  desconocido: (esta) => `Ese código no es de este recorrido. Busca el código de «${esta}».`,
   noCoincide: (cm) => `El código no coincide con el modelo. Revisa que esté impreso al 100 %: el cuadro del QR debe medir ${cm} cm de lado.`,
   sinCamara: 'Este teléfono no permite leer la cámara durante la realidad aumentada.',
   alineado: 'Listo. Ya puedes alejarte del código y caminar alrededor.',
@@ -293,9 +310,9 @@ export function mostrarEsquinas(ui, ndc) {
 
 /**
  * Debe llamarse directamente desde un toque del usuario (requestSession lo exige).
- * opciones: { parada, conAjuste, alSalir }
+ * opciones: { parada, conAjuste, alSalir, tamanoMarcador (m), tokens (Map token → título de parada) }
  */
-export async function iniciarEnSitio({ parada, conAjuste = false, alSalir = () => {} }) {
+export async function iniciarEnSitio({ parada, conAjuste = false, alSalir = () => {}, tamanoMarcador = null, tokens = new Map() }) {
   const enSitio = parada.enSitio;
   const quiereMarcador = enSitio.metodo !== 'soporte';
   const ui = crearInterfaz(parada, conAjuste);
@@ -332,7 +349,7 @@ export async function iniciarEnSitio({ parada, conAjuste = false, alSalir = () =
 
   let sitio;
   try {
-    sitio = await cargarModeloSitio(enSitio);
+    sitio = await cargarModeloSitio(enSitio, { tamanoMarcador });
   } catch (e) {
     console.error(e);
     decir(`No se pudo cargar el modelo a escala real (${enSitio.modelo}).`);
@@ -402,8 +419,18 @@ export async function iniciarEnSitio({ parada, conAjuste = false, alSalir = () =
       return;
     }
     orientacionFija = true; fallos = 0;
-    if (!res.texto.includes(`id=${encodeURIComponent(parada.id)}`) && !res.texto.includes(`id=${parada.id}`)) {
-      if (performance.now() - avisoOtra > 3000) { decir(TEXTOS.otraParada(parada.titulo)); avisoOtra = performance.now(); }
+    // El QR del marcador solo dice el token de la parada (sin token, se acepta el QR con la dirección).
+    const leido = res.texto.trim().toUpperCase();
+    const esEste = parada.token
+      ? leido === parada.token.trim().toUpperCase()
+      : res.texto.includes(`id=${encodeURIComponent(parada.id)}`) || res.texto.includes(`id=${parada.id}`);
+    if (!esEste) {
+      if (performance.now() - avisoOtra > 3000) {
+        const otra = tokens.get(leido);
+        decir(otra ? TEXTOS.otraParada(otra, parada.titulo) : TEXTOS.desconocido(parada.titulo));
+        avisoOtra = performance.now();
+      }
+      mostrarEsquinas(ui, null);
       return;
     }
     mostrarEsquinas(ui, ndc);
@@ -429,7 +456,10 @@ export async function iniciarEnSitio({ parada, conAjuste = false, alSalir = () =
     }
     const mk = sitio.marcador.marco;
     const marco = r.matriz.clone().multiply(marcoHorizontal(mk.posicion, mk.rumbo));
-    colocar(marco, mk, `Lectura: ${r.usadas} cuadros, error ${r.errorPx.toFixed(1)} px${r.descartadas ? `, ${r.descartadas} descartados` : ''}.`);
+    const avisoPlano = Math.abs(sitio.marcador.tamanoPlano - sitio.marcador.tamano) > 0.005
+      ? ` El plano del modelo mide ${(sitio.marcador.tamanoPlano * 100).toFixed(1)} cm; se usó el estándar de ${(sitio.marcador.tamano * 100).toFixed(1)} cm.`
+      : '';
+    colocar(marco, mk, `Lectura: ${r.usadas} cuadros, error ${r.errorPx.toFixed(1)} px${r.descartadas ? `, ${r.descartadas} descartados` : ''}.${avisoPlano}`);
     fase = 'alineado';
     decir(TEXTOS.alineado);
     ponerProgreso(null);

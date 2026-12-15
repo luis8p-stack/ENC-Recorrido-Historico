@@ -74,6 +74,7 @@ Todo está en `data/paradas.json`. Cada parada:
 | Campo | Qué es |
 |---|---|
 | `id` | Identificador en la URL y en el QR. Minúsculas, sin espacios ni acentos. No cambiar tras imprimir |
+| `token` | Código del sitio para su marcador de escala real (ej. `W431351DAFJRGSEFS`). Mayúsculas y números, único. No cambiar tras imprimir |
 | `titulo`, `anio`, `resumen` | Nombre, año representado (texto: puede ser "1890" o "c. 1900") y una frase |
 | `historia` | Lista de párrafos |
 | `modelo` | Ruta al `.glb` |
@@ -109,27 +110,31 @@ Además de la maqueta, una parada puede tener un modo **a escala real**: el edif
 
 Para que lo virtual coincida con lo físico, en el GLB pones una **referencia** que también existe en la realidad. Hay dos tipos:
 
-- **Marcador QR (recomendado).** Un plano llamado `marcador` con la imagen del QR, en el lugar donde estará el QR impreso. Es el mismo código que la gente escanea para abrir la parada: un solo cartel sirve para las dos cosas.
+- **Marcador QR (recomendado).** Cada sitio tiene un **token** (por ejemplo `W431351DAFJRGSEFS`) y su marcador es un QR que solo contiene ese texto, siempre de **15 × 15 cm**. En el GLB pones un plano llamado `marcador` en el lugar exacto donde estará ese QR impreso.
 - **Soporte (respaldo).** Una cámara llamada `soporte` donde la persona apoya el teléfono. Se usa solo si el teléfono no permite leer la cámara dentro de la realidad aumentada.
 
 ### Cómo funciona el marcador
 
-1. La persona toca **Recorrer a escala real** y apunta al QR desde 50 cm a 1 m. La app lo encuentra y marca sus cuatro esquinas.
+1. La persona toca **Recorrer a escala real** y apunta al marcador desde 50 cm a 1 m. La app lo encuentra, comprueba que el token sea el de esa parada y marca sus cuatro esquinas. Si es el de otra parada, le dice de cuál.
 2. Se mueve despacio hacia los lados durante 2 o 3 segundos (la barra muestra el avance). Ver el código desde varios ángulos hace la alineación mucho más precisa.
 3. El edificio aparece en su lugar. Ya puede alejarse y caminar; si algo se desplaza, vuelve al código y toca **Volver a alinear**.
 
-Por dentro, la app lee la imagen de la cámara con WebXR, encuentra las esquinas del QR en cada cuadro y calcula la posición y el giro del modelo para que el QR virtual caiga sobre el real. **La escala sale sola**: el modelo está en metros, ARCore mide en metros y el tamaño del QR impreso es el mismo que el del plano. La proyección de cada teléfono (campo de visión, resolución, centro óptico) la entrega WebXR en cada cuadro, así que no hay que hacer nada por modelo de celular. La vertical la da la gravedad, así que el edificio nunca queda inclinado por un error de lectura.
+Por dentro, la app lee la imagen de la cámara con WebXR, encuentra las esquinas del QR en cada cuadro y calcula la posición y el giro del modelo para que el QR virtual caiga sobre el real. **La escala sale sola**: el modelo está en metros, ARCore mide en metros y el QR impreso mide siempre 15 cm. Del plano del GLB la app toma solo su posición y su orientación; el tamaño es siempre el estándar, así que no importa si en Blender el plano quedó un poco más grande o más chico.
+
+**El marcador no abre la página.** Como el QR solo dice el token, si alguien lo escanea con la cámara normal del teléfono verá ese texto y nada más. Para abrir la parada sigue estando el cartel con su QR de dirección (puede ir en el mismo atril). Los dos códigos se imprimen desde `qr.html`. La proyección de cada teléfono (campo de visión, resolución, centro óptico) la entrega WebXR en cada cuadro, así que no hay que hacer nada por modelo de celular. La vertical la da la gravedad, así que el edificio nunca queda inclinado por un error de lectura.
 
 ### Paso a paso para el diseñador
 
 1. **Modela a escala real en metros** en Blender, con el suelo a la altura 0.
-2. **En qr.html descarga el "PNG para Blender"** del marcador de esa parada (sección *Marcadores para escala real*; aparece cuando la parada ya tiene `enSitio`). Si es la primera vez, usa el PNG de cualquier parada: la imagen solo sirve para ver la orientación.
-3. **Crea el plano** con `herramientas/blender_crear_marcador.py` (pestaña *Scripting* › abrir › cambia `IMAGEN` › ejecutar). Crea un plano `marcador` de 18 cm con el QR, inclinado como atril.
-4. **Colócalo** donde estará el QR real: posición, altura, inclinación y hacia dónde mira. Fíjate en el borde superior del código (el lado con dos cuadros grandes): en la realidad debe quedar igual. Puedes escalarlo, pero mantenlo cuadrado.
-5. **Exporta** como glTF Binary (.glb) con +Y arriba.
-6. En `paradas.json`:
+2. **Asigna un token al sitio.** En `qr.html` toca **Generar** (junto a *Token para un sitio nuevo*) y copia el resultado al campo `"token"` de la parada en `paradas.json`. Usa solo mayúsculas y números, uno distinto por sitio, y no lo cambies una vez impreso.
+3. **En qr.html descarga el "PNG para Blender"** del marcador de esa parada (sección *Marcadores para escala real*).
+4. **Crea el plano** con `herramientas/blender_crear_marcador.py` (pestaña *Scripting* › abrir › cambia `IMAGEN` › ejecutar). Crea un plano `marcador` de 15 cm con el QR, inclinado como atril.
+5. **Colócalo** donde estará el QR real: posición, altura, inclinación y hacia dónde mira. Fíjate en el borde superior del código (el lado con dos cuadros grandes): en la realidad debe quedar igual.
+6. **Exporta** como glTF Binary (.glb) con +Y arriba.
+7. En `paradas.json`:
 
 ```json
+"token": "W431351DAFJRGSEFS",
 "enSitio": {
   "modelo": "modelos/mi-edificio-sitio.glb",
   "metodo": "marcador",
@@ -139,26 +144,28 @@ Por dentro, la app lee la imagen de la cámara con WebXR, encuentra las esquinas
 }
 ```
 
-7. **Publica y abre qr.html**: en *Marcadores para escala real* sale una hoja por parada con el QR **del tamaño exacto que tiene en el GLB**. Imprime al 100 % (sin "ajustar a la página") y comprueba con una regla el cuadro del código y la línea de 10 cm. Si mide 25 cm o más, usa A3 o el SVG en una imprenta (ya viene a tamaño real).
-8. **Monta el QR** en el lugar exacto. Lo que no coincida lo corriges con el ajuste fino (abajo).
+   El tamaño estándar está al principio del archivo, en `"tour": { "marcador": { "tamano": 0.15 } }` (en metros). Si algún sitio necesita otro, se puede poner `"tamano"` dentro de su `"marcador"`.
+8. **Publica y abre qr.html**: en *Marcadores para escala real* sale una hoja por sitio con su QR y su token impreso debajo. **Los 15 cm son del cuadro negro del código**; el margen blanco va aparte. Imprime al 100 % (sin "ajustar a la página") y comprueba con una regla el cuadro y la línea de 10 cm. Si lo mandas a una imprenta, usa el SVG: ya viene a tamaño real.
+9. **Monta el QR** en el lugar exacto. Lo que no coincida lo corriges con el ajuste fino (abajo).
 
-El modelo de ejemplo `edificio-sitio.glb` tiene su marcador de 18 cm en un atril inclinado 35°, a 1 m de altura y 12 m frente a la fachada. Para probarlo en casa: imprime la hoja del marcador y apóyala sobre una mesa inclinada unos 35° (contra un libro o una caja), con el borde superior del código lejos de ti, y escanéala desde la parada. El edificio aparecerá 12 m más allá. El ejemplo espera el código a 1 m del suelo: sobre una mesa más baja, el edificio quedará unos centímetros hundido.
+El modelo de ejemplo `edificio-sitio.glb` tiene su marcador de 15 cm (token `W431351DAFJRGSEFS`) en un atril inclinado 35°, a 1 m de altura y 12 m frente a la fachada. Para probarlo en casa: imprime la hoja del marcador y apóyala sobre una mesa inclinada unos 35° (contra un libro o una caja), con el borde superior del código lejos de ti, y escanéala desde la parada. El edificio aparecerá 12 m más allá. El ejemplo espera el código a 1 m del suelo: sobre una mesa más baja, el edificio quedará unos centímetros hundido.
 
 ### Cómo colocar el QR físico para que sea preciso
 
-Probé la alineación con cámaras simuladas y con el detector real sobre imágenes renderizadas. Con unos 15 cuadros desde distintos ángulos y 2 px de error de lectura, este es el error en la puerta del edificio, a 12 m del código:
+Probé la alineación con cámaras simuladas, con un QR de 15 cm, unos 15 cuadros desde distintos ángulos y 2 px de error de lectura. Este es el error en la puerta del edificio, a 12 m del código:
 
 | Cómo está el QR | Error típico | En el peor 10 % |
 |---|---|---|
-| Atril inclinado 30–45° | ~2 cm | ~4 cm |
-| Acostado (horizontal) | ~2 cm | ~3 cm |
-| En una pared (vertical), 18 cm | ~8 cm | ~19 cm |
-| En una pared, 30 cm | ~4–5 cm | ~10 cm |
-| Una sola lectura, sin moverse | ~20 cm | ~50 cm |
+| Atril inclinado 30–45° | ~2–2.5 cm | ~5.5 cm |
+| Acostado (horizontal) | ~1.6 cm | ~3.6 cm |
+| En una pared (vertical) | ~9 cm | ~22 cm |
+| Una sola lectura, sin moverse | ~25 cm | ~55 cm |
+
+Con el detector real sobre imágenes renderizadas del marcador de ejemplo, las esquinas se ubican con unos 0.65 px de error y el edificio queda a 0.6–1.6 cm de su lugar. Una cámara real (desenfoque, reflejos, poca luz) dará algo más.
 
 Conclusiones:
 - **Mejor en atril inclinado o acostado que en una pared.** El giro se deduce muy bien de los bordes del código, y en una pared depende de su inclinación aparente, que es lo más difícil de medir.
-- **Más grande, mejor.** 18 cm (A4) funciona; 25–30 cm (A3) es más robusto y se lee desde más lejos.
+- **15 cm funciona bien en atril.** Si algún sitio necesita un QR en pared, uno más grande ayuda mucho (con 30 cm el error baja a la mitad o menos); se puede definir otro tamaño solo para ese sitio.
 - **Mate y bien iluminado.** Un enmicado brillante refleja el sol y la lectura falla. Usa vinil mate.
 - **Firme.** Si alguien mueve el atril, el edificio se mueve con él.
 
@@ -182,7 +189,8 @@ Si el GLB también tiene una cámara llamada `soporte` (en Blender: *Add › Cam
 
 - Al caminar, el seguimiento de ARCore **deriva** un poco (más o menos 1–2 % de lo caminado). La app usa anclas de ARCore para corregirlo, pero en recorridos largos conviene volver a alinear.
 - El modelo se dibuja encima de todo, también de personas y autos que pasan delante. Para eso está el deslizador Hoy ↔ Antes.
-- Si el QR impreso no mide lo mismo que el plano, la app avisa que "no coincide" y dice cuánto debe medir.
+- Si el QR impreso no mide 15 cm, la app avisa que "no coincide" y dice cuánto debe medir.
+- El QR del token usa corrección de errores Q: aguanta algo de desgaste y, sobre todo, incluye un patrón de alineación que hace que sus esquinas se ubiquen con más precisión.
 
 ## Ideas para siguientes versiones
 

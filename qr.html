@@ -54,6 +54,10 @@
     .marcador-hoja__titulo { margin: 0 0 4mm; font-family: var(--display); font-weight: 600; font-size: 16pt; }
     .marcador-hoja__qr { display: inline-block; background: #fff; line-height: 0; }
     .marcador-hoja__qr svg { display: block; }
+    .token-nuevo { display: flex; gap: .5rem; margin-top: .35rem; }
+    .token-nuevo input { margin-top: 0; letter-spacing: .08em; }
+    .token-nuevo .boton { flex: none; }
+    .marcador-hoja__token { margin: 3mm 0 0; font: 600 13pt/1 ui-monospace, Menlo, Consolas, monospace; letter-spacing: .12em; }
     .marcador-hoja__texto { margin: 4mm auto 0; max-width: 150mm; font-family: var(--display); font-weight: 600; font-size: 14pt; line-height: 1.2; }
     .marcador-hoja__regla { width: 100mm; margin: 6mm auto 0; border: solid #000; border-width: 0 .4mm .4mm; height: 3mm; position: relative; }
     .marcador-hoja__regla span { position: absolute; top: 4mm; left: 0; right: 0; font: 9pt var(--lectura); }
@@ -86,8 +90,15 @@
     <p class="mensaje" id="aviso" hidden></p>
 
     <div class="acciones">
-      <button class="boton boton--tinta" type="button" id="imprimir">Imprimir carteles</button>
+      <button class="boton boton--tinta" type="button" id="imprimir">Imprimir carteles y marcadores</button>
     </div>
+
+    <label for="token-nuevo">Token para un sitio nuevo</label>
+    <div class="token-nuevo">
+      <input id="token-nuevo" type="text" readonly placeholder="Toca Generar">
+      <button class="boton" type="button" id="generar-token">Generar</button>
+    </div>
+    <p class="ayuda">Cópialo en el campo "token" de la parada en data/paradas.json. Una vez impreso, no lo cambies.</p>
   </section>
 
   <div class="carteles" id="carteles"></div>
