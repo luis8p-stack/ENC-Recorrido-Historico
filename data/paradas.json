@@ -1,0 +1,90 @@
+{
+  "tour": {
+    "nombre": "La ciudad que fue",
+    "ciudad": "Nombre de tu ciudad",
+    "descripcion": "Un recorrido a pie por los lugares que cambiaron con el tiempo. En cada parada hay un código QR: escanéalo y mira cómo era ese sitio, ahí mismo, en realidad aumentada.",
+    "bloquearParadas": false
+  },
+  "paradas": [
+    {
+      "id": "lugar-historico",
+      "titulo": "Nombre del lugar histórico",
+      "anio": "18XX",
+      "resumen": "Una frase que diga qué era este lugar y por qué importa.",
+      "historia": [
+        "Aquí va la historia del lugar: cuándo se construyó, quién lo usaba y cómo era la vida a su alrededor.",
+        "Cuenta qué cambió con los años y qué queda hoy. Dos o tres párrafos cortos se leen bien de pie, en la calle."
+      ],
+      "modelo": "modelos/edificio-provisional.glb",
+      "modeloIos": "",
+      "modeloProvisional": true,
+      "escalaAR": "auto",
+      "ubicacion": {
+        "lat": null,
+        "lng": null,
+        "referencia": "Dirección o referencia para encontrarlo"
+      },
+      "audio": "",
+      "puntos": [
+        {
+          "titulo": "Puerta principal",
+          "texto": "Un detalle que la gente pueda buscar en el modelo: materiales, una inscripción, algo que ya no existe.",
+          "posicion": "0.08 0.12 0.26",
+          "normal": "0 0 1"
+        },
+        {
+          "titulo": "Campanario",
+          "texto": "Otro detalle con su dato histórico. Cada punto aparece numerado sobre la maqueta.",
+          "posicion": "-0.28 0.615 0.137",
+          "normal": "0 0 1"
+        },
+        {
+          "titulo": "Rosetón",
+          "texto": "Puedes tener de cero a cinco puntos por parada; más de eso satura la pantalla.",
+          "posicion": "0.08 0.275 0.26",
+          "normal": "0 0 1"
+        }
+      ],
+      "creditos": "Fuentes: archivo histórico, fotografías de época (agrega aquí tus créditos)."
+    },
+    {
+      "id": "kiosco-de-la-plaza",
+      "titulo": "Kiosco de la plaza (ejemplo)",
+      "anio": "1910",
+      "resumen": "Parada de ejemplo para ver cómo funciona un recorrido con varios puntos.",
+      "historia": [
+        "Esta parada existe solo para mostrar la navegación entre lugares. Bórrala o reemplázala cuando tengas tu segundo punto."
+      ],
+      "modelo": "modelos/kiosco-provisional.glb",
+      "modeloIos": "",
+      "modeloProvisional": true,
+      "escalaAR": "auto",
+      "ubicacion": {
+        "lat": null,
+        "lng": null,
+        "referencia": "A dos cuadras, en el centro de la plaza"
+      },
+      "audio": "",
+      "puntos": [
+        {
+          "titulo": "Techo de lámina",
+          "texto": "Ejemplo de punto de interés sobre el techo.",
+          "posicion": "0 0.57 0.2",
+          "normal": "0 0.7 0.7"
+        }
+      ],
+      "creditos": ""
+    },
+    {
+      "id": "proxima-parada",
+      "titulo": "Próxima parada",
+      "anio": "",
+      "resumen": "Así se ve una parada planeada que todavía no tiene contenido.",
+      "estado": "proximamente",
+      "historia": [],
+      "modelo": "",
+      "ubicacion": { "lat": null, "lng": null, "referencia": "" },
+      "puntos": []
+    }
+  ]
+}

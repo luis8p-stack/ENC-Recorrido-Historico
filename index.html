@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Recorrido histórico</title>
+  <meta name="description" content="Recorrido a pie con realidad aumentada: escanea los códigos QR y mira cómo eran los lugares de la ciudad.">
+  <meta name="theme-color" content="#0f2647">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="iconos/icono-192.png">
+  <link rel="apple-touch-icon" href="iconos/icono-180.png">
+  <link rel="stylesheet" href="css/estilos.css">
+</head>
+<body>
+  <main id="app">
+    <header class="portada plano">
+      <p class="portada__ciudad" id="ciudad">&nbsp;</p>
+      <h1 class="portada__titulo" id="titulo">Recorrido histórico</h1>
+      <p class="portada__texto" id="descripcion"></p>
+      <p class="portada__progreso" id="progreso" hidden></p>
+    </header>
+
+    <div class="lectura">
+      <h2>Cómo funciona</h2>
+      <ol class="pasos">
+        <li><div><strong>Camina hasta una parada</strong><span>Cada lugar tiene un cartel con un código QR.</span></div></li>
+        <li><div><strong>Escanéalo con la cámara</strong><span>No hace falta instalar nada; se abre en el navegador.</span></div></li>
+        <li><div><strong>Mira cómo era</strong><span>Coloca la maqueta en el suelo con realidad aumentada y recórrela.</span></div></li>
+      </ol>
+
+      <h2>El recorrido</h2>
+      <ol class="ruta" id="ruta"></ol>
+    </div>
+  </main>
+
+  <script type="module" src="js/inicio.js"></script>
+</body>
+</html>

@@ -1,0 +1,17 @@
+{
+  "name": "La ciudad que fue · Recorrido histórico",
+  "short_name": "Recorrido",
+  "description": "Recorrido a pie con realidad aumentada por los lugares históricos de la ciudad.",
+  "lang": "es",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#edf0f3",
+  "theme_color": "#0f2647",
+  "icons": [
+    { "src": "iconos/icono-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "iconos/icono-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "iconos/icono-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

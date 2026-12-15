@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Parada del recorrido</title>
+  <meta name="theme-color" content="#0f2647">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="iconos/icono-192.png">
+  <link rel="apple-touch-icon" href="iconos/icono-180.png">
+  <link rel="stylesheet" href="css/estilos.css">
+  <link rel="modulepreload" href="vendor/model-viewer.min.js">
+</head>
+<body>
+  <nav class="barra" aria-label="Recorrido">
+    <a href="./"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.5"/></svg>Recorrido</a>
+    <span class="barra__cuenta" id="cuenta"></span>
+  </nav>
+
+  <main id="app">
+    <section class="visor plano" id="visor" aria-label="Maqueta 3D">
+      <p class="visor__estado" id="estado">Cargando maqueta…</p>
+    </section>
+  </main>
+
+  <script type="module" src="vendor/model-viewer.min.js"></script>
+  <script type="module" src="js/parada.js"></script>
+</body>
+</html>

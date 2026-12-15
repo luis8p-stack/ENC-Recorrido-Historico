@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>Carteles con QR · Recorrido</title>
+  <link rel="icon" href="iconos/icono-192.png">
+  <link rel="stylesheet" href="css/estilos.css">
+  <style>
+    .panel { max-width: 46rem; margin: 0 auto; padding: 1.5rem var(--margen) 1rem; }
+    .panel h1 { margin: 0 0 .4rem; font-family: var(--display); font-weight: 700; font-size: 2.2rem; line-height: 1; }
+    .panel label { display: block; margin-top: 1.2rem; font-family: var(--display); font-weight: 600; font-size: 1.15rem; }
+    .panel input {
+      width: 100%; margin-top: .35rem; padding: .7rem .8rem; min-height: 48px;
+      font: 1rem/1.3 ui-monospace, Menlo, Consolas, monospace;
+      border: 2px solid var(--cianotipo); border-radius: 6px; background: #fff; color: var(--tinta);
+    }
+    .panel .ayuda { margin: .4rem 0 0; font-size: .95rem; color: var(--tinta-suave); }
+    .panel .acciones { display: flex; flex-wrap: wrap; gap: .6rem; margin-top: 1.2rem; }
+    .mensaje[hidden] { display: none; }
+
+    .carteles {
+      display: grid; gap: 1.2rem; justify-content: center;
+      grid-template-columns: repeat(auto-fill, 95mm);
+      padding: 1rem var(--margen) 3rem;
+    }
+    .cartel-bloque { display: flex; flex-direction: column; gap: .5rem; }
+    .cartel {
+      position: relative; width: 95mm; height: 135mm; padding: 8.5mm 8.5mm 7.5mm;
+      border-radius: 4mm; display: flex; flex-direction: column;
+      -webkit-print-color-adjust: exact; print-color-adjust: exact;
+    }
+    .cartel::before {
+      content: ""; position: absolute; inset: 3mm; border: .5mm solid var(--linea); border-radius: 2.5mm; pointer-events: none;
+    }
+    .cartel__num { margin: 0; font-family: var(--display); font-weight: 500; font-size: 13pt; color: var(--linea); }
+    .cartel__anio { margin: 0; font-family: var(--display); font-weight: 700; font-size: 34pt; line-height: .95; color: var(--bronce); }
+    .cartel__titulo { margin: 1mm 0 0; font-family: var(--display); font-weight: 600; font-size: 17pt; line-height: 1.05; color: #fff; }
+    .cartel__qr {
+      margin: auto 0 0; align-self: center; width: 62mm; height: 62mm; padding: 3mm;
+      background: #fff; border-radius: 2.5mm;
+    }
+    .cartel__qr svg { display: block; width: 100%; height: 100%; }
+    .cartel__instruccion { margin: 4mm 0 0; text-align: center; text-wrap: balance; font-family: var(--display); font-weight: 600; font-size: 14pt; line-height: 1.15; color: #fff; }
+    .cartel__pie { margin: 1.5mm 0 0; text-align: center; font-family: var(--display); font-weight: 500; font-size: 10pt; color: var(--linea); word-break: break-all; }
+    .cartel-bloque__url { margin: 0; font: .8rem/1.3 ui-monospace, Menlo, Consolas, monospace; color: var(--tinta-suave); word-break: break-all; }
+    .cartel-bloque .boton { align-self: start; font-size: 1.05rem; min-height: 40px; padding: .3rem .9rem; }
+
+    @page { size: A4; margin: 8mm; }
+    @media print {
+      body { background: #fff; }
+      .no-imprimir { display: none !important; }
+      .carteles { padding: 0; gap: 4mm; grid-template-columns: repeat(2, 95mm); }
+      .cartel-bloque { break-inside: avoid; }
+    }
+  </style>
+</head>
+<body>
+  <nav class="barra no-imprimir" aria-label="Recorrido">
+    <a href="./">Recorrido</a>
+    <span class="barra__cuenta">Carteles para imprimir</span>
+  </nav>
+
+  <section class="panel no-imprimir">
+    <h1>Carteles con QR</h1>
+    <p>Un cartel por cada parada activa. Cada código abre su parada directamente.</p>
+
+    <label for="base">Dirección pública del sitio</label>
+    <input id="base" type="url" inputmode="url" autocomplete="off" spellcheck="false">
+    <p class="ayuda">Los QR apuntan a esta dirección. Si después cambias de dominio, tendrás que reimprimirlos.</p>
+    <p class="mensaje" id="aviso" hidden></p>
+
+    <div class="acciones">
+      <button class="boton boton--tinta" type="button" id="imprimir">Imprimir carteles</button>
+    </div>
+  </section>
+
+  <div class="carteles" id="carteles"></div>
+
+  <script src="vendor/qrcode.js"></script>
+  <script type="module" src="js/qr.js"></script>
+</body>
+</html>
